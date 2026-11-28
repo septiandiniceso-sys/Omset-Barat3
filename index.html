@@ -4,17 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Executive Sales & Shrinkage Dashboard - Area Barat 3</title>
-  <link rel="icon" type="image/jpeg" href="niceso.jpg?v=1">
-  <link rel="apple-touch-icon" href="niceso.jpg?v=1">
   <script>
     // ============================================================================
     // WAJIB DIISI: TEMPEL URL WEB APP HASIL DEPLOY KODE.GS DI ANTARA TANDA KUTIP
     // Contoh: var GAS_API_URL = "https://script.google.com/macros/s/AKfy.../exec";
     // ============================================================================
-    var GAS_API_URL = "https://script.google.com/macros/s/AKfycbyiZJVV91f9cECVWQafNehC-BmHEChwb1cBTekK-TpN8XEAt_mhyhB-klNhwO2jTiaW/exec";
+    var GAS_API_URL = "https://script.google.com/macros/s/AKfycbwJVs_wnYogm6i8TZ90vgUQcI3u7sbkOXYG5dKmsebeKv6kaE3oKNc3mJADkNjt01X3/exec";
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #eef2f6; color: #0f172a; }
@@ -22,6 +21,14 @@
     .crimson-banner { background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 50%, #7f1d1d 100%); }
     .card-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.85rem; box-shadow: 0 2px 6px -1px rgba(15,23,42,0.06); transition: box-shadow 0.2s, border-color 0.2s; }
     .card-panel:hover { box-shadow: 0 6px 14px -3px rgba(15,23,42,0.1); border-color: #cbd5e1; }
+    .ai-markdown h1, .ai-markdown h2, .ai-markdown h3 { font-weight: 800; color: #7f1d1d; margin-top: 0.85rem; margin-bottom: 0.35rem; font-size: 0.9rem; }
+    .ai-markdown h1:first-child, .ai-markdown h2:first-child, .ai-markdown h3:first-child { margin-top: 0; }
+    .ai-markdown p { margin-bottom: 0.55rem; line-height: 1.65; }
+    .ai-markdown ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.65rem; }
+    .ai-markdown ol { list-style-type: decimal; padding-left: 1.25rem; margin-bottom: 0.65rem; }
+    .ai-markdown li { margin-bottom: 0.3rem; line-height: 1.6; }
+    .ai-markdown strong { color: #0f172a; font-weight: 700; }
+    .ai-markdown a { color: #b91c1c; text-decoration: underline; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -86,6 +93,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="reloadServerData()" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-xs font-bold rounded-lg text-white shadow-sm transition">🔄 Sinkronkan Data</button>
           <button onclick="window.print()" class="px-3.5 py-1.5 bg-slate-600 hover:bg-slate-700 text-xs font-bold rounded-lg text-white shadow-sm transition">🖨️ Cetak / PDF</button>
+          <button onclick="scrollToAiPanel()" class="px-3.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-xs font-bold rounded-lg text-white shadow-sm transition">✨ Analisa AI</button>
         </div>
         <span class="text-[11px] font-bold text-slate-500">Konsolidasi Rekap Penjualan, Susut, Return, Promo & Pengeluaran</span>
       </div>
@@ -133,6 +141,58 @@
             <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Penjualan</span>
             <span id="sotm-sales" class="text-xl font-black text-red-800">Rp 0</span>
           </div>
+        </div>
+      </section>
+
+      <!-- PANEL ANALISA AI (GEMINI 2.5 FLASH + GOOGLE SEARCH GROUNDING + LOKASI OTOMATIS KOLOM H) -->
+      <section id="ai-analyst-panel" class="card-panel p-5 border border-indigo-200 border-l-4 border-l-indigo-700 bg-gradient-to-br from-indigo-50/40 via-white to-white">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pb-3 border-b border-slate-200">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded text-[10px] font-black bg-indigo-100 text-indigo-800 border border-indigo-200 uppercase tracking-widest">✨ AI Retail Analyst</span>
+              <span class="text-[10px] font-bold text-slate-500">Gemini Search Grounding &bull; Cache 6 Jam</span>
+            </div>
+            <h3 class="text-sm font-black text-slate-900 mt-1">Analisa Operasional & Cek Faktor Eksternal Lokasi</h3>
+          </div>
+          <span id="ai-target-label" class="text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1 rounded-lg border border-indigo-200 self-start md:self-auto">Target: Area Barat 3</span>
+        </div>
+
+        <div class="no-print mt-3.5 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1">Lokasi Toko (Otomatis dari Master Toko Kolom H)</label>
+              <input type="text" id="ai-lokasi" placeholder="Otomatis terisi saat pilih toko (bisa diedit manual)..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600">
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1">Catatan Lapangan (Opsional)</label>
+              <input type="text" id="ai-catatan" placeholder="Misal: depan toko ada galian jalan 3 hari, kompetitor baru buka..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1">Pertanyaan Khusus untuk AI (Opsional)</label>
+            <textarea id="ai-pertanyaan" rows="2" placeholder="Kosongkan untuk analisa standar lengkap, atau ketik perintah khusus (misal: Fokus bedah penyebab susut & buatkan 3 poin briefing singkat untuk tim kasir)..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 resize-y"></textarea>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+            <p class="text-[11px] text-slate-500 font-medium">Data omset, target, YoY/MoM, ATV/UPT, susut, retur, pengeluaran & promo dikirim otomatis sesuai filter aktif.</p>
+            <button id="btn-analisa-ai" onclick="mintaAnalisaAI()" class="px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 active:scale-95 disabled:bg-indigo-400 disabled:cursor-not-allowed text-white text-xs font-extrabold rounded-xl shadow-md transition flex items-center justify-center gap-2 whitespace-nowrap">
+              <span id="btn-analisa-ai-text">✨ Analisa Sekarang dengan AI</span>
+              <svg id="btn-analisa-ai-spinner" class="hidden w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="ai-error-box" class="hidden mt-3 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+        <div id="ai-result-box" class="hidden mt-4 p-4 md:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black text-slate-800 uppercase tracking-wider">Hasil Analisa AI</span>
+              <span id="ai-cache-badge" class="hidden text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">⚡ Dari Cache (Hemat Kuota)</span>
+            </div>
+            <button id="btn-copy-ai" onclick="copyAiResult()" class="no-print px-3 py-1 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-700 transition">📋 Salin Teks (WhatsApp)</button>
+          </div>
+          <div id="ai-hasil-markdown" class="ai-markdown text-xs md:text-[13px] text-slate-700"></div>
+          <div id="ai-sumber-box" class="pt-3 border-t border-dashed border-slate-300 text-[11px] text-slate-600"></div>
         </div>
       </section>
 
@@ -255,7 +315,7 @@
         <div class="card-panel p-5"><h3 class="text-xs font-extrabold text-sky-800 uppercase mb-1">Bubble Matrix (UPT vs ATV)</h3><p class="text-[11px] text-slate-500 mb-3">X: UPT | Y: ATV | Size: Omset</p><div class="h-64"><canvas id="bubbleChart"></canvas></div></div>
         <div class="card-panel p-5"><h3 class="text-xs font-extrabold text-red-700 uppercase mb-1">Top 5 Toko Susut Tertinggi</h3><p class="text-[11px] text-slate-500 mb-3">Loss Alert</p><div class="divide-y divide-slate-200" id="top-shrink-list"></div></div>
       </section>
-     <div class="flex items-center gap-4 mt-10 mb-3"><div class="h-px bg-slate-300 flex-1"></div><h2 class="text-xs font-black text-red-800 uppercase tracking-widest bg-white px-5 py-2 rounded-full shadow-sm border border-red-200">Peringkat ATP (ATV) Per Struk</h2><div class="h-px bg-slate-300 flex-1"></div></div>
+<div class="flex items-center gap-4 mt-10 mb-3"><div class="h-px bg-slate-300 flex-1"></div><h2 class="text-xs font-black text-red-800 uppercase tracking-widest bg-white px-5 py-2 rounded-full shadow-sm border border-red-200">Peringkat ATP (ATV) Per Struk</h2><div class="h-px bg-slate-300 flex-1"></div></div>
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="card-panel p-5 border-t-4 border-t-sky-600"><div class="flex justify-between items-center mb-1"><h3 class="text-xs font-extrabold text-sky-800 uppercase">5 Toko ATP (ATV) Tertinggi</h3><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">Highest ATV</span></div><p class="text-[11px] text-slate-500 mb-3">Toko dengan rata-rata nilai transaksi per struk tertinggi</p><div class="divide-y divide-slate-200" id="top-atv-list"></div></div>
         <div class="card-panel p-5 border-t-4 border-t-amber-500"><div class="flex justify-between items-center mb-1"><h3 class="text-xs font-extrabold text-amber-800 uppercase">5 Toko ATP (ATV) Terendah</h3><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Lowest ATV</span></div><p class="text-[11px] text-slate-500 mb-3">Toko dengan rata-rata nilai transaksi per struk terendah</p><div class="divide-y divide-slate-200" id="low-atv-list"></div></div>
@@ -545,19 +605,21 @@
 
   <div id="floating-bubble-nav" class="no-print hidden fixed bottom-4 right-4 z-40 flex items-center gap-1.5 bg-slate-900/95 backdrop-blur-md text-white px-2.5 py-2 rounded-full shadow-2xl border border-slate-700">
     <button id="bubble-btn-mode" onclick="toggleViewModeFromBubble()" class="px-3.5 py-1.5 rounded-full text-[11px] font-extrabold bg-red-600 hover:bg-red-700 text-white shadow transition whitespace-nowrap" title="Pindah Mode Tampilan">📋 Sidak Toko</button>
+    <button onclick="scrollToAiPanel()" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-indigo-700 hover:bg-indigo-600 text-white transition" title="Ke Panel Analisa AI">✨</button>
     <button onclick="reloadServerData()" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-sky-600 text-slate-200 hover:text-white transition" title="Sinkronkan Data Baru">🔄</button>
     <button onclick="window.print()" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition" title="Cetak / Simpan PDF">🖨️</button>
     <button onclick="scrollToTopSmooth()" class="w-8 h-8 rounded-full text-xs font-black bg-slate-700 hover:bg-red-600 text-white transition flex items-center justify-center" title="Kembali ke Atas">↑</button>
   </div>
-
   <script>
     var currentUser = null;
     var currentCredentials = null;
     var activeViewMode = "MAIN";
     var lastComputedData = null;
+    var lastAiMarkdownText = "";
+    var lastAiFilterSig = "";
 
     var trendChartInstance=null, catChartInstance=null, catQtyChartInstance=null, storeChartInstance=null, bottomStoreChartInstance=null, bubbleChartInstance=null, promoDonutChartInstance=null, dowChartInstance=null, promoTrendChartInstance=null;
-    var globalStoreData=[], RAW_SALES=[], RAW_SHRINK=[], RAW_RETURN=[], RAW_EXPENSE=[], RAW_DISCOUNT=[], RAW_STOCK=[], STORE_NOTES_DATA={}, IS_DATA_LOADED=false;
+    var globalStoreData=[], RAW_SALES=[], RAW_SHRINK=[], RAW_RETURN=[], RAW_EXPENSE=[], RAW_DISCOUNT=[], RAW_STOCK=[], STORE_NOTES_DATA={}, STORE_LOCATIONS_DATA={}, IS_DATA_LOADED=false;
     var currentTokoSort = "sales", tokoSortAsc = false;
     var spvSortKey = "sales", spvSortAsc = false, globalSpvData = [];
     var isMoMSafe = false;
@@ -565,6 +627,7 @@
     function formatRupiah(num) { return "Rp " + Math.round(Number(num || 0)).toLocaleString("id-ID"); }
     function normalizeStoreKeyClient(name) { if (!name) return ""; var str = String(name).trim().toUpperCase(); var m = str.match(/\d+/); return m ? "NICESO " + parseInt(m[0], 10) : str; }
     function cleanKeyClient(str) { if (!str) return ""; return String(str).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+    function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function makeBadge(id, val) {
       var el = document.getElementById(id); if (!el) return;
       var p = val >= 0, s = p ? "+" : "";
@@ -573,6 +636,11 @@
     }
     function scrollToTopSmooth() { window.scrollTo({ top: 0, behavior: "smooth" }); }
     function toggleViewModeFromBubble() { switchViewMode(activeViewMode === "MAIN" ? "SIDAK" : "MAIN"); scrollToTopSmooth(); }
+    function scrollToAiPanel() {
+      if (activeViewMode !== "MAIN") switchViewMode("MAIN");
+      var el = document.getElementById("ai-analyst-panel");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     /**
      * JEMBATAN API KE GOOGLE APPS SCRIPT STANDALONE (POST JSON via text/plain bebas CORS preflight)
@@ -714,6 +782,7 @@
         RAW_DISCOUNT = payload.discountRows || [];
         RAW_STOCK = payload.stockRows || [];
         STORE_NOTES_DATA = payload.storeNotesMap || {};
+        STORE_LOCATIONS_DATA = payload.storeLocationMap || {};
 
         var opts = payload.options || { tahunList: [2026, 2025], bulanList: [], spvList: [], storeList: [], promoList: [] };
 
@@ -758,7 +827,7 @@
           document.getElementById("sidak-view").classList.remove("hidden");
         }
       } catch (error) {
-        loadingEl.innerHTML = '<div class="bg-red-50 border border-red-300 text-red-800 p-5 rounded-xl max-w-lg text-center space-y-2.5 shadow-sm"><p class="font-extrabold text-sm">Gagal Sinkronisasi Data</p><p class="text-xs leading-relaxed">' + (error.message || 'Terjadi kesalahan saat mengambil data.') + '</p><button onclick="reloadServerData()" class="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-bold rounded-lg shadow">Coba Lagi</button></div>';
+        loadingEl.innerHTML = '<div class="bg-red-50 border border-red-300 text-red-800 p-5 rounded-xl max-w-lg text-center space-y-2.5 shadow-sm"><p class="font-extrabold text-sm">Gagal Sinkronisasi Data</p><p class="text-xs leading-relaxed">' + escapeHtml(error.message || 'Terjadi kesalahan saat mengambil data.') + '</p><button onclick="reloadServerData()" class="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-bold rounded-lg shadow">Coba Lagi</button></div>';
       }
     }
 
@@ -777,6 +846,215 @@
       lastComputedData = computed;
       renderDashboard(computed);
       renderSidakSheet(computed);
+      updateAiPanelContext(filters, computed);
+    }
+
+    /**
+     * PENGISIAN OTOMATIS TARGET & LOKASI (KOLOM H MASTER TOKO) DI PANEL AI
+     */
+    function updateAiPanelContext(f, d) {
+      var perStr = (f.bulan === "ALL" ? "Semua Bulan" : f.bulan) + " " + d.kpi.y;
+      if (f.start || f.end) { perStr += " (" + (f.start || "...") + " s/d " + (f.end || "...") + ")"; }
+      var targetLabel = f.store !== "ALL" ? f.store : (f.spv !== "ALL" ? "Team SPV " + f.spv : "Area Barat 3");
+
+      var lblEl = document.getElementById("ai-target-label");
+      if (lblEl) lblEl.innerText = "Target: " + targetLabel + " • " + perStr;
+
+      var lokInput = document.getElementById("ai-lokasi");
+      var sig = [f.tahun, f.bulan, f.spv, f.store, f.start, f.end, f.promo].join("|");
+      if (sig !== lastAiFilterSig) {
+        lastAiFilterSig = sig;
+        if (lokInput) {
+          if (f.store !== "ALL") {
+            var nKey = normalizeStoreKeyClient(f.store);
+            lokInput.value = STORE_LOCATIONS_DATA[nKey] || "";
+          } else {
+            var uniqLok = [];
+            var seenLok = {};
+            (d.all || []).forEach(function(st) {
+              var lk = STORE_LOCATIONS_DATA[st.normTk];
+              if (lk) {
+                var lkUp = lk.toUpperCase();
+                if (!seenLok[lkUp]) { seenLok[lkUp] = true; uniqLok.push(lk); }
+              }
+            });
+            if (uniqLok.length === 0) {
+              lokInput.value = "Wilayah Operasional Area Barat 3";
+            } else if (uniqLok.length <= 4) {
+              lokInput.value = uniqLok.join(" / ");
+            } else {
+              lokInput.value = uniqLok.slice(0, 4).join(", ") + " & sekitarnya (" + uniqLok.length + " lokasi)";
+            }
+          }
+        }
+        document.getElementById("ai-error-box").classList.add("hidden");
+        document.getElementById("ai-result-box").classList.add("hidden");
+        lastAiMarkdownText = "";
+      }
+    }
+
+    /**
+     * MENYUSUN RINGKASAN ANGKA MATANG DARI DASHBOARD UNTUK DIKIRIM KE GEMINI API
+     */
+    function buildAiPayloadFromDashboard() {
+      var d = lastComputedData;
+      var stVal = document.getElementById("filter-store").value;
+      var spvVal = document.getElementById("filter-spv").value;
+      var blnVal = document.getElementById("filter-bulan").value;
+      var startVal = document.getElementById("filter-start").value;
+      var endVal = document.getElementById("filter-end").value;
+      var prmVal = document.getElementById("filter-promo").value;
+
+      var normSt = stVal !== "ALL" ? normalizeStoreKeyClient(stVal) : "";
+      var singleStoreObj = stVal !== "ALL" && d.all.length > 0 ? d.all[0] : null;
+      var periodeText = (blnVal === "ALL" ? "Semua Bulan" : blnVal) + " " + d.kpi.y;
+      if (startVal || endVal) periodeText += " (Filter Tgl: " + (startVal || "-") + " s/d " + (endVal || "-") + ")";
+
+      var dowLabels = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      var hariOmset = dowLabels.map(function(nm, idx) { return { hari: nm, omset: formatRupiah(d.dow[idx] || 0) }; });
+
+      return {
+        namaTokoAtauCakupan: stVal !== "ALL" ? stVal : (spvVal !== "ALL" ? "Team SPV " + spvVal : "Seluruh Area Barat 3"),
+        supervisor: singleStoreObj ? singleStoreObj.spv : (spvVal !== "ALL" ? spvVal : "Semua SPV"),
+        lokasi: (document.getElementById("ai-lokasi").value || "").trim() || "Tidak disebutkan",
+        periode: periodeText,
+        filterPromoAktif: prmVal,
+        catatanMasterToko: normSt && STORE_NOTES_DATA[normSt] ? STORE_NOTES_DATA[normSt] : "-",
+        catatanLapangan: (document.getElementById("ai-catatan").value || "").trim() || "Tidak ada catatan lapangan tambahan",
+        pertanyaanTambahan: (document.getElementById("ai-pertanyaan").value || "").trim(),
+        ringkasanKPI: {
+          realisasiPenjualan: formatRupiah(d.kpi.sales),
+          targetPlus15Persen: formatRupiah(d.kpi.t15),
+          pencapaianTarget: d.kpi.ach.toFixed(1) + "%",
+          pertumbuhanYoY: (d.kpi.yoyS >= 0 ? "+" : "") + d.kpi.yoyS.toFixed(1) + "%",
+          pertumbuhanYoYLFLMurni: (d.kpi.yoyLFL >= 0 ? "+" : "") + d.kpi.yoyLFL.toFixed(1) + "%",
+          pertumbuhanMoM: d.kpi.isAll ? "Tidak berlaku (Filter Semua Bulan)" : ((d.kpi.mom >= 0 ? "+" : "") + d.kpi.mom.toFixed(1) + "%"),
+          proyeksiAkhirBulan: formatRupiah(d.kpi.runRate) + " (" + d.kpi.runRateAch.toFixed(1) + "% target)",
+          totalTransaksi: Number(d.kpi.trans).toLocaleString("id-ID") + " Struk (" + (d.kpi.yoyT >= 0 ? "+" : "") + d.kpi.yoyT.toFixed(1) + "% YoY)",
+          totalUnitTerjual: Number(d.kpi.items).toLocaleString("id-ID") + " Pcs (" + (d.kpi.yoyI >= 0 ? "+" : "") + d.kpi.yoyI.toFixed(1) + "% YoY)",
+          atvPerStruk: formatRupiah(d.kpi.atv) + " (Benchmark minimal Rp 35.000)",
+          uptPerStruk: d.kpi.upt + " Pcs (Benchmark minimal 3.0 Pcs)",
+          statusBasketKasir: d.kpi.bStat,
+          shrinkageSusut: formatRupiah(d.kpi.totShr) + " (" + d.kpi.shPct.toFixed(2) + "% Omset, toleransi <= 0.50%)",
+          returnApproved: formatRupiah(d.kpi.totRetVal) + " / " + d.kpi.totRetQty + " Pcs (" + d.kpi.retPct.toFixed(2) + "% Omset)",
+          pengeluaranOperasional: formatRupiah(d.kpi.totExpVal) + " (" + d.kpi.expPct.toFixed(2) + "% Omset)",
+          penjualanPromoDiskon: formatRupiah(d.kpi.totDiscVal) + " / " + d.kpi.totDiscQty + " Pcs"
+        },
+        top5KategoriPenjualan: d.kat.slice(0, 5).map(function(k) {
+          var yoyK = k.pSales > 0 ? (((k.sales - k.pSales) / k.pSales) * 100).toFixed(1) + "%" : "N/A";
+          return { kategori: k.kategori, omset: formatRupiah(k.sales), qty: k.items + " Pcs", yoyOmset: yoyK };
+        }),
+        sebaranOmsetPerHari: hariOmset,
+        top3Pengeluaran: d.expItems.slice(0, 3).map(function(e) { return e.name + ": " + formatRupiah(e.val); }),
+        top3PenyebabRetur: d.retReasons.slice(0, 3).map(function(r) { return r.name + ": " + r.val + " Pcs"; }),
+        statusStokPromo: {
+          jumlahItemKritisHabis: d.alertKritis.length,
+          contohItemKritis: d.alertKritis.slice(0, 5).map(function(x) { return x.toko + " - " + x.barang + " (Laku: " + x.sold + ", Sisa: " + x.stock + ")"; }),
+          jumlahItemStokMacet: d.alertMacet.length,
+          contohItemMacet: d.alertMacet.slice(0, 5).map(function(x) { return x.toko + " - " + x.barang + " (Laku: " + x.sold + ", Stok: " + x.stock + ")"; })
+        },
+        tokoRedZone: stVal === "ALL" ? d.redZone.slice(0, 5).map(function(rz) { return rz.nama + " (SPV " + rz.spv + ", Capai " + (rz.target > 0 ? (rz.sales / rz.target * 100).toFixed(1) : 0) + "%, Susut " + rz.shPct.toFixed(2) + "%)"; }) : []
+      };
+    }
+
+    /**
+     * EKSEKUSI ANALISA AI VIA POST TEROTENTIKASI KE KODE.GS
+     */
+    async function mintaAnalisaAI() {
+      if (!currentCredentials || !currentCredentials.email || !currentCredentials.password) {
+        logoutAccount();
+        return;
+      }
+      if (!lastComputedData) return;
+
+      var btn = document.getElementById("btn-analisa-ai");
+      var btnText = document.getElementById("btn-analisa-ai-text");
+      var spin = document.getElementById("btn-analisa-ai-spinner");
+      var errBox = document.getElementById("ai-error-box");
+      var resBox = document.getElementById("ai-result-box");
+
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+      btnText.innerText = "Menganalisa data & cek kondisi lokasi...";
+      spin.classList.remove("hidden");
+
+      try {
+        var aiPayload = buildAiPayloadFromDashboard();
+        var res = await callGasApi({
+          action: "analisaAI",
+          email: currentCredentials.email,
+          password: currentCredentials.password,
+          payload: aiPayload
+        });
+
+        if (!res || !res.success || !res.data) {
+          throw new Error((res && res.message) ? res.message : "Gagal menerima analisa dari server AI.");
+        }
+
+        var out = res.data;
+        lastAiMarkdownText = out.analisa || "";
+
+        var cacheBadge = document.getElementById("ai-cache-badge");
+        if (out.dariCache) cacheBadge.classList.remove("hidden");
+        else cacheBadge.classList.add("hidden");
+
+        var mdEl = document.getElementById("ai-hasil-markdown");
+        mdEl.innerHTML = typeof marked !== "undefined" ? marked.parse(lastAiMarkdownText) : escapeHtml(lastAiMarkdownText).replace(/\n/g, "<br>");
+
+        var srcEl = document.getElementById("ai-sumber-box");
+        if (out.sumber && out.sumber.length > 0) {
+          var srcItems = out.sumber.map(function(s) {
+            return '<li><a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:underline font-semibold">' + escapeHtml(s.judul || s.url) + '</a></li>';
+          }).join("");
+          srcEl.innerHTML = '<strong class="text-slate-700 block mb-1">🌐 Sumber Eksternal yang Dicek AI (Google Search):</strong><ul class="list-disc pl-5 space-y-0.5">' + srcItems + '</ul>';
+        } else {
+          srcEl.innerHTML = '<em class="text-slate-500">Tidak ada referensi berita eksternal spesifik yang ditemukan secara online untuk lokasi ini.</em>';
+        }
+
+        resBox.classList.remove("hidden");
+      } catch (err) {
+        errBox.innerText = "Gagal menjalankan Analisa AI: " + (err.message || "Terjadi kesalahan jaringan/server.");
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btnText.innerText = "✨ Analisa Sekarang dengan AI";
+        spin.classList.add("hidden");
+      }
+    }
+
+    function copyAiResult() {
+      if (!lastAiMarkdownText) return;
+      var targetLbl = document.getElementById("ai-target-label").innerText || "";
+      var waText = "*" + targetLbl.toUpperCase() + "*\n\n" + lastAiMarkdownText
+        .replace(/^###\s+(.*)$/gm, "*$1*")
+        .replace(/^##\s+(.*)$/gm, "*$1*")
+        .replace(/^#\s+(.*)$/gm, "*$1*")
+        .replace(/\*\*(.*?)\*\*/g, "*$1*");
+
+      var btn = document.getElementById("btn-copy-ai");
+      var done = function() {
+        var old = btn.innerText;
+        btn.innerText = "✅ Tersalin!";
+        setTimeout(function() { btn.innerText = old; }, 2000);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(waText).then(done).catch(function() { fallbackCopy(waText, done); });
+      } else {
+        fallbackCopy(waText, done);
+      }
+    }
+
+    function fallbackCopy(txt, cb) {
+      var ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      if (cb) cb();
     }
 
     function computeFilteredDataInstant(f) {
@@ -1415,9 +1693,10 @@
       var storeTitle = stVal === "ALL" ? (stObj ? stObj.nama + " (Pilih 1 Toko di Filter Atas)" : "Semua Cabang Area Barat 3") : stVal;
       var spvTitle = stObj ? stObj.spv : (document.getElementById("filter-spv").value === "ALL" ? "Semua SPV" : document.getElementById("filter-spv").value);
       var perTitle = (blnVal === "ALL" ? "Semua Bulan" : blnVal) + " " + (thnVal === "ALL" ? "2026" : thnVal);
+      var lokTitle = (stObj && STORE_LOCATIONS_DATA[stObj.normTk]) ? " | Lokasi: " + STORE_LOCATIONS_DATA[stObj.normTk] : "";
 
       document.getElementById("sdk-store-name").innerText = storeTitle;
-      document.getElementById("sdk-meta-info").innerText = "Supervisor: " + spvTitle + " | Periode Evaluasi: " + perTitle + (stObj && stObj.note ? " | Ket: " + stObj.note : "");
+      document.getElementById("sdk-meta-info").innerText = "Supervisor: " + spvTitle + " | Periode Evaluasi: " + perTitle + lokTitle + (stObj && stObj.note ? " | Ket: " + stObj.note : "");
       document.getElementById("sdk-print-date").innerText = "Dicetak: " + new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
       document.getElementById("sdk-sign-spv").innerText = spvTitle !== "-" && spvTitle !== "Semua SPV" ? spvTitle : "( ............................ )";
 
@@ -1542,4 +1821,4 @@
     }
   </script>
 </body>
-</html> 
+</html>
